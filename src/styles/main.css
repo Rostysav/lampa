@@ -1,0 +1,305 @@
+.lampa-ua-screen {
+  padding: 1.2em 1.5em 2em;
+  color: #f2f4f8;
+}
+
+.lampa-ua-screen__header {
+  margin-bottom: 1.2em;
+}
+
+.lampa-ua-screen__title {
+  font-size: 1.8em;
+  font-weight: 700;
+  margin: 0 0 0.25em;
+}
+
+.lampa-ua-screen__subtitle {
+  opacity: 0.75;
+  font-size: 1em;
+  max-width: 50em;
+  line-height: 1.45;
+}
+
+.lampa-ua-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7em;
+  margin: 1.2em 0 1.5em;
+}
+
+.lampa-ua-nav__btn {
+  min-width: 10em;
+  padding: 0.85em 1.1em;
+  border-radius: 0.45em;
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.12em solid transparent;
+  color: #fff;
+  font-size: 1.05em;
+}
+
+.lampa-ua-nav__btn.focus,
+.lampa-ua-nav__btn.hover,
+.selector.lampa-ua-nav__btn.focus {
+  background: #1f6feb;
+  border-color: #79b8ff;
+  transform: translateY(-0.05em);
+}
+
+.lampa-ua-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1em;
+}
+
+.lampa-ua-card {
+  width: 10.5em;
+  background: rgba(18, 22, 30, 0.92);
+  border-radius: 0.55em;
+  overflow: hidden;
+  border: 0.14em solid transparent;
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+.lampa-ua-card.focus,
+.lampa-ua-card.hover {
+  border-color: #79b8ff;
+  transform: scale(1.04);
+  z-index: 2;
+}
+
+.lampa-ua-card__poster {
+  position: relative;
+  height: 15.5em;
+  background: #10141c;
+}
+
+.lampa-ua-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lampa-ua-card__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  opacity: 0.55;
+  padding: 0.8em;
+  text-align: center;
+}
+
+.lampa-ua-card__type,
+.lampa-ua-card__rating {
+  position: absolute;
+  top: 0.45em;
+  padding: 0.18em 0.45em;
+  border-radius: 0.3em;
+  font-size: 0.75em;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.lampa-ua-card__type {
+  left: 0.45em;
+}
+
+.lampa-ua-card__rating {
+  right: 0.45em;
+  color: #ffd166;
+}
+
+.lampa-ua-card__body {
+  padding: 0.65em 0.7em 0.8em;
+}
+
+.lampa-ua-card__title {
+  font-size: 0.95em;
+  font-weight: 600;
+  line-height: 1.25;
+  max-height: 2.5em;
+  overflow: hidden;
+}
+
+.lampa-ua-card__original {
+  margin-top: 0.2em;
+  font-size: 0.78em;
+  opacity: 0.65;
+  max-height: 1.2em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lampa-ua-card__meta {
+  margin-top: 0.35em;
+  font-size: 0.78em;
+  opacity: 0.7;
+}
+
+.lampa-ua-status {
+  margin-top: 0.55em;
+  font-size: 0.72em;
+  line-height: 1.3;
+  padding: 0.35em 0.45em;
+  border-radius: 0.3em;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.lampa-ua-status--verified {
+  background: rgba(46, 160, 67, 0.25);
+  color: #7ee787;
+}
+
+.lampa-ua-status--available {
+  background: rgba(31, 111, 235, 0.28);
+  color: #9ecbff;
+}
+
+.lampa-ua-status--subs {
+  background: rgba(210, 153, 34, 0.25);
+  color: #ffdf5d;
+}
+
+.lampa-ua-status--unknown {
+  background: rgba(255, 255, 255, 0.06);
+  color: #c9d1d9;
+}
+
+.lampa-ua-status--unavailable {
+  background: rgba(248, 81, 73, 0.2);
+  color: #ff7b72;
+}
+
+.lampa-ua-notice {
+  margin: 1em 0;
+  padding: 1em 1.1em;
+  border-radius: 0.5em;
+  background: rgba(31, 111, 235, 0.15);
+  border: 0.08em solid rgba(121, 184, 255, 0.35);
+  line-height: 1.45;
+  max-width: 56em;
+}
+
+.lampa-ua-notice--warn {
+  background: rgba(210, 153, 34, 0.15);
+  border-color: rgba(255, 223, 93, 0.35);
+}
+
+.lampa-ua-search {
+  margin-bottom: 1.2em;
+}
+
+.lampa-ua-search__input {
+  width: 100%;
+  max-width: 36em;
+  padding: 0.9em 1em;
+  border-radius: 0.45em;
+  border: 0.12em solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 1.15em;
+}
+
+.lampa-ua-search__input.focus,
+.lampa-ua-search__input:focus {
+  border-color: #79b8ff;
+  outline: none;
+}
+
+.lampa-ua-details {
+  display: flex;
+  gap: 1.4em;
+  align-items: flex-start;
+}
+
+.lampa-ua-details__poster {
+  width: 16em;
+  min-width: 14em;
+  border-radius: 0.55em;
+  overflow: hidden;
+  background: #10141c;
+}
+
+.lampa-ua-details__poster img {
+  width: 100%;
+  display: block;
+}
+
+.lampa-ua-details__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.lampa-ua-details__title {
+  font-size: 2em;
+  margin: 0 0 0.2em;
+}
+
+.lampa-ua-details__original {
+  opacity: 0.7;
+  margin-bottom: 0.8em;
+}
+
+.lampa-ua-details__overview {
+  line-height: 1.55;
+  max-width: 48em;
+  margin: 1em 0;
+  opacity: 0.9;
+}
+
+.lampa-ua-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin: 0.8em 0;
+}
+
+.lampa-ua-chip {
+  padding: 0.35em 0.7em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.9em;
+}
+
+.lampa-ua-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7em;
+  margin-top: 1.2em;
+}
+
+.lampa-ua-action {
+  padding: 0.85em 1.2em;
+  border-radius: 0.45em;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0.12em solid transparent;
+}
+
+.lampa-ua-action.focus,
+.lampa-ua-action.hover {
+  background: #1f6feb;
+  border-color: #79b8ff;
+}
+
+.lampa-ua-empty {
+  padding: 2em 0.5em;
+  opacity: 0.8;
+  font-size: 1.1em;
+}
+
+.lampa-ua-section-title {
+  margin: 1.4em 0 0.8em;
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .lampa-ua-details {
+    flex-direction: column;
+  }
+
+  .lampa-ua-details__poster {
+    width: 12em;
+  }
+}
