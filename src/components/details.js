@@ -91,11 +91,12 @@
           )
         );
       } else {
+        var warn =
+          (providers && providers.note) ||
+          'Для цього тайтлу в TMDB/JustWatch немає запису провайдерів для регіону UA.';
         providersBox.append(
           ns.dom.$(
-            '<div class="lampa-ua-notice lampa-ua-notice--warn">' +
-              'TMDB не повернув провайдерів для регіону UA, або дані відсутні.' +
-              '</div>'
+            '<div class="lampa-ua-notice lampa-ua-notice--warn">' + esc(warn) + '</div>'
           )
         );
       }
@@ -141,10 +142,19 @@
         network,
         mediaType,
         id,
-        function (item) {
+        function (item, raw, embeddedProviders) {
           if (!alive) {
             return;
           }
+
+          var embedded = ns.providers.normalizeProviders(embeddedProviders || raw);
+          if (embedded && embedded.available) {
+            this.activity.loader(false);
+            renderDetails(item, embedded);
+            Lampa.Controller.toggle('content');
+            return;
+          }
+
           ns.providers.fetchProviders(
             network,
             item.media_type,
@@ -157,12 +167,15 @@
               renderDetails(item, providers);
               Lampa.Controller.toggle('content');
             }.bind(this),
-            function () {
+            function (errProviders) {
               if (!alive) {
                 return;
               }
               this.activity.loader(false);
-              renderDetails(item, null);
+              renderDetails(
+                item,
+                errProviders && errProviders.note ? errProviders : embedded
+              );
               Lampa.Controller.toggle('content');
             }.bind(this)
           );
@@ -174,7 +187,7 @@
           this.activity.loader(false);
           if (seed && seed.id) {
             seed.audio = ns.languageVerification.classify(seed);
-            renderDetails(seed, null);
+            renderDetails(seed, ns.providers.normalizeProviders(null));
           } else {
             html.find('.lampa-ua-details__title').text('Не вдалося завантажити деталі');
           }

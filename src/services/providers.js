@@ -1,34 +1,40 @@
 (function (ns) {
   'use strict';
 
+  function emptyProviders(reason) {
+    return {
+      region: ns.CONFIG.TMDB_REGION,
+      available: false,
+      flatrate: [],
+      rent: [],
+      buy: [],
+      ads: [],
+      free: [],
+      link: '',
+      reason: reason || 'empty',
+      note:
+        reason === 'error'
+          ? 'Не вдалося отримати дані провайдерів від TMDB. Спробуйте пізніше або увімкніть проксі TMDB у Lampa.'
+          : 'Для цього тайтлу в TMDB/JustWatch немає запису провайдерів для регіону UA. Це буває часто і не означає помилку плагіна.'
+    };
+  }
+
   function normalizeProviders(payload) {
     if (!payload || typeof payload !== 'object') {
-      return {
-        region: ns.CONFIG.TMDB_REGION,
-        available: false,
-        flatrate: [],
-        rent: [],
-        buy: [],
-        ads: [],
-        free: [],
-        link: ''
-      };
+      return emptyProviders('empty');
     }
 
+    // Support both raw /watch/providers payload and append_to_response block.
     var results = payload.results || {};
+    if (!payload.results && (payload['watch/providers'] || payload.watch_providers)) {
+      var nested = payload['watch/providers'] || payload.watch_providers;
+      results = (nested && nested.results) || {};
+    }
+
     var ua = results.UA || results.ua || null;
 
     if (!ua) {
-      return {
-        region: ns.CONFIG.TMDB_REGION,
-        available: false,
-        flatrate: [],
-        rent: [],
-        buy: [],
-        ads: [],
-        free: [],
-        link: ''
-      };
+      return emptyProviders('empty');
     }
 
     function mapList(list) {
@@ -82,7 +88,11 @@
           onSuccess(normalizeProviders(data));
         }
       },
-      onError
+      function () {
+        if (onError) {
+          onError(emptyProviders('error'));
+        }
+      }
     );
   }
 

@@ -1,6 +1,6 @@
 /**
  * Lampa UA — client-side Lampa plugin
- * Build generated: 2026-12-08T10:20:19.299Z
+ * Build generated: 2026-12-08T11:00:26.092Z
  * Do not edit dist/lampa-ua.js directly; edit src/ and run npm run build.
  */
 (function(){
@@ -367,30 +367,28 @@
   }
 
   function buildUrl(path, params) {
-    var base = resolveApiBase();
-    var cleanPath = String(path || '').replace(/^\//, '');
-    var url;
+    var cleanPath = String(path || '').replace(/^\//, '').split('?')[0];
+    var url = '';
+    var apiKey = resolveApiKey();
 
+    // Use Lampa.TMDB.api() so CUB/TMDB proxy host is respected, then rebuild query.
     if (typeof Lampa !== 'undefined' && Lampa.TMDB && typeof Lampa.TMDB.api === 'function') {
       try {
-        url = Lampa.TMDB.api(cleanPath + (cleanPath.indexOf('?') === -1 ? '?' : '&'));
-        if (url && typeof url === 'string') {
-          // Lampa.TMDB.api often already appends api_key; still append our params carefully
-        } else {
-          url = base + '/' + cleanPath;
+        var proxied = Lampa.TMDB.api(cleanPath + '?');
+        if (proxied && typeof proxied === 'string') {
+          url = proxied.split('?')[0].replace(/\/$/, '');
         }
       } catch (e) {
-        url = base + '/' + cleanPath;
+        url = '';
       }
-    } else {
-      url = base + '/' + cleanPath;
+    }
+
+    if (!url) {
+      url = String(resolveApiBase() || ns.CONFIG.TMDB_API_BASE).replace(/\/$/, '') + '/' + cleanPath;
     }
 
     var query = [];
-    var apiKey = resolveApiKey();
-    var hasKey = /[?&]api_key=/.test(url);
-
-    if (apiKey && !hasKey) {
+    if (apiKey) {
       query.push('api_key=' + encodeURIComponent(apiKey));
     }
 
@@ -403,15 +401,13 @@
       if (allParams[key] === undefined || allParams[key] === null || allParams[key] === '') {
         return;
       }
+      if (key === 'api_key') {
+        return;
+      }
       query.push(encodeURIComponent(key) + '=' + encodeURIComponent(allParams[key]));
     });
 
-    if (!query.length) {
-      return url.replace(/[?&]$/, '');
-    }
-
-    var sep = url.indexOf('?') === -1 ? '?' : (url.slice(-1) === '?' || url.slice(-1) === '&' ? '' : '&');
-    return url.replace(/[?&]$/, '') + sep + query.join('&');
+    return url + (query.length ? '?' + query.join('&') : '');
   }
 
   function posterUrl(path, size) {
@@ -477,7 +473,9 @@
           }
           return;
         }
-        if (data.success === false || data.status_code) {
+        // TMDB errors look like { success:false, status_code, status_message }.
+        // Do not treat normal payloads with an id/results as errors.
+        if (data.success === false || (data.status_code && !data.id && !data.results)) {
           if (onError) {
             onError({
               message: data.status_message || 'tmdb_error',
@@ -897,34 +895,40 @@
 (function (ns) {
   'use strict';
 
+  function emptyProviders(reason) {
+    return {
+      region: ns.CONFIG.TMDB_REGION,
+      available: false,
+      flatrate: [],
+      rent: [],
+      buy: [],
+      ads: [],
+      free: [],
+      link: '',
+      reason: reason || 'empty',
+      note:
+        reason === 'error'
+          ? 'Не вдалося отримати дані провайдерів від TMDB. Спробуйте пізніше або увімкніть проксі TMDB у Lampa.'
+          : 'Для цього тайтлу в TMDB/JustWatch немає запису провайдерів для регіону UA. Це буває часто і не означає помилку плагіна.'
+    };
+  }
+
   function normalizeProviders(payload) {
     if (!payload || typeof payload !== 'object') {
-      return {
-        region: ns.CONFIG.TMDB_REGION,
-        available: false,
-        flatrate: [],
-        rent: [],
-        buy: [],
-        ads: [],
-        free: [],
-        link: ''
-      };
+      return emptyProviders('empty');
     }
 
+    // Support both raw /watch/providers payload and append_to_response block.
     var results = payload.results || {};
+    if (!payload.results && (payload['watch/providers'] || payload.watch_providers)) {
+      var nested = payload['watch/providers'] || payload.watch_providers;
+      results = (nested && nested.results) || {};
+    }
+
     var ua = results.UA || results.ua || null;
 
     if (!ua) {
-      return {
-        region: ns.CONFIG.TMDB_REGION,
-        available: false,
-        flatrate: [],
-        rent: [],
-        buy: [],
-        ads: [],
-        free: [],
-        link: ''
-      };
+      return emptyProviders('empty');
     }
 
     function mapList(list) {
@@ -978,7 +982,11 @@
           onSuccess(normalizeProviders(data));
         }
       },
-      onError
+      function () {
+        if (onError) {
+          onError(emptyProviders('error'));
+        }
+      }
     );
   }
 
@@ -1171,13 +1179,20 @@
     );
   }
 
+  function extractWatchProviders(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return null;
+    }
+    return raw['watch/providers'] || raw.watch_providers || null;
+  }
+
   function details(network, mediaType, id, onSuccess, onError) {
     var type = mediaType === 'tv' ? 'tv' : 'movie';
     ns.api.request(
       network,
       type + '/' + id,
       {
-        append_to_response: 'translations'
+        append_to_response: 'translations,watch/providers'
       },
       function (data) {
         var item = normalizeItem(data, type);
@@ -1188,7 +1203,7 @@
           return;
         }
         if (onSuccess) {
-          onSuccess(item, data);
+          onSuccess(item, data, extractWatchProviders(data));
         }
       },
       onError
@@ -2104,11 +2119,12 @@
           )
         );
       } else {
+        var warn =
+          (providers && providers.note) ||
+          'Для цього тайтлу в TMDB/JustWatch немає запису провайдерів для регіону UA.';
         providersBox.append(
           ns.dom.$(
-            '<div class="lampa-ua-notice lampa-ua-notice--warn">' +
-              'TMDB не повернув провайдерів для регіону UA, або дані відсутні.' +
-              '</div>'
+            '<div class="lampa-ua-notice lampa-ua-notice--warn">' + esc(warn) + '</div>'
           )
         );
       }
@@ -2154,10 +2170,19 @@
         network,
         mediaType,
         id,
-        function (item) {
+        function (item, raw, embeddedProviders) {
           if (!alive) {
             return;
           }
+
+          var embedded = ns.providers.normalizeProviders(embeddedProviders || raw);
+          if (embedded && embedded.available) {
+            this.activity.loader(false);
+            renderDetails(item, embedded);
+            Lampa.Controller.toggle('content');
+            return;
+          }
+
           ns.providers.fetchProviders(
             network,
             item.media_type,
@@ -2170,12 +2195,15 @@
               renderDetails(item, providers);
               Lampa.Controller.toggle('content');
             }.bind(this),
-            function () {
+            function (errProviders) {
               if (!alive) {
                 return;
               }
               this.activity.loader(false);
-              renderDetails(item, null);
+              renderDetails(
+                item,
+                errProviders && errProviders.note ? errProviders : embedded
+              );
               Lampa.Controller.toggle('content');
             }.bind(this)
           );
@@ -2187,7 +2215,7 @@
           this.activity.loader(false);
           if (seed && seed.id) {
             seed.audio = ns.languageVerification.classify(seed);
-            renderDetails(seed, null);
+            renderDetails(seed, ns.providers.normalizeProviders(null));
           } else {
             html.find('.lampa-ua-details__title').text('Не вдалося завантажити деталі');
           }

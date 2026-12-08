@@ -62,30 +62,28 @@
   }
 
   function buildUrl(path, params) {
-    var base = resolveApiBase();
-    var cleanPath = String(path || '').replace(/^\//, '');
-    var url;
+    var cleanPath = String(path || '').replace(/^\//, '').split('?')[0];
+    var url = '';
+    var apiKey = resolveApiKey();
 
+    // Use Lampa.TMDB.api() so CUB/TMDB proxy host is respected, then rebuild query.
     if (typeof Lampa !== 'undefined' && Lampa.TMDB && typeof Lampa.TMDB.api === 'function') {
       try {
-        url = Lampa.TMDB.api(cleanPath + (cleanPath.indexOf('?') === -1 ? '?' : '&'));
-        if (url && typeof url === 'string') {
-          // Lampa.TMDB.api often already appends api_key; still append our params carefully
-        } else {
-          url = base + '/' + cleanPath;
+        var proxied = Lampa.TMDB.api(cleanPath + '?');
+        if (proxied && typeof proxied === 'string') {
+          url = proxied.split('?')[0].replace(/\/$/, '');
         }
       } catch (e) {
-        url = base + '/' + cleanPath;
+        url = '';
       }
-    } else {
-      url = base + '/' + cleanPath;
+    }
+
+    if (!url) {
+      url = String(resolveApiBase() || ns.CONFIG.TMDB_API_BASE).replace(/\/$/, '') + '/' + cleanPath;
     }
 
     var query = [];
-    var apiKey = resolveApiKey();
-    var hasKey = /[?&]api_key=/.test(url);
-
-    if (apiKey && !hasKey) {
+    if (apiKey) {
       query.push('api_key=' + encodeURIComponent(apiKey));
     }
 
@@ -98,15 +96,13 @@
       if (allParams[key] === undefined || allParams[key] === null || allParams[key] === '') {
         return;
       }
+      if (key === 'api_key') {
+        return;
+      }
       query.push(encodeURIComponent(key) + '=' + encodeURIComponent(allParams[key]));
     });
 
-    if (!query.length) {
-      return url.replace(/[?&]$/, '');
-    }
-
-    var sep = url.indexOf('?') === -1 ? '?' : (url.slice(-1) === '?' || url.slice(-1) === '&' ? '' : '&');
-    return url.replace(/[?&]$/, '') + sep + query.join('&');
+    return url + (query.length ? '?' + query.join('&') : '');
   }
 
   function posterUrl(path, size) {
@@ -172,7 +168,9 @@
           }
           return;
         }
-        if (data.success === false || data.status_code) {
+        // TMDB errors look like { success:false, status_code, status_message }.
+        // Do not treat normal payloads with an id/results as errors.
+        if (data.success === false || (data.status_code && !data.id && !data.results)) {
           if (onError) {
             onError({
               message: data.status_message || 'tmdb_error',

@@ -164,13 +164,20 @@
     );
   }
 
+  function extractWatchProviders(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return null;
+    }
+    return raw['watch/providers'] || raw.watch_providers || null;
+  }
+
   function details(network, mediaType, id, onSuccess, onError) {
     var type = mediaType === 'tv' ? 'tv' : 'movie';
     ns.api.request(
       network,
       type + '/' + id,
       {
-        append_to_response: 'translations'
+        append_to_response: 'translations,watch/providers'
       },
       function (data) {
         var item = normalizeItem(data, type);
@@ -181,7 +188,7 @@
           return;
         }
         if (onSuccess) {
-          onSuccess(item, data);
+          onSuccess(item, data, extractWatchProviders(data));
         }
       },
       onError
